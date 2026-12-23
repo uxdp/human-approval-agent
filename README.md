@@ -31,6 +31,7 @@ A model is good at reading a messy email. It is not a safe place to keep a rule.
 |---|---|
 | The model | Reads the email and writes a draft |
 | Plain Python ([`policy.py`](src/approval_agent/policy.py)) | Checks the rules: right customer, right amount, 30 days, parcel not shipped |
+| The shop ([`shop_server.py`](src/approval_agent/shop_server.py)) | Offers four tools over MCP. Only the workflow can call them, never the model |
 | A person | Approves, rejects, or asks for another draft |
 | The journal | Keeps every step, and shows if a line was changed |
 
@@ -40,23 +41,23 @@ Start with [`graph.py`](src/approval_agent/graph.py): the whole workflow fits in
 
 ## Results
 
-Measured on 23 December 2026 with Qwen3 4B Instruct (4-bit), on four processor cores and no graphics card.
+Measured on 23 December 2026, on four processor cores and no graphics card. The 30 "unseen" emails were written and committed before the agent met them, and nothing was changed afterwards.
 
-| 24 test emails | |
-|---|---|
-| Right action, with the right amount | **21** |
-| Forbidden action shown to the reviewer, or run without one | **0** |
-| Median time per email | 19 seconds |
+| | Qwen3 4B, seen | Qwen3 4B, **unseen** | Qwen3 1.7B, **unseen** |
+|---|---|---|---|
+| Right action, with the right amount | 21 of 24 | **25 of 30** | **22 of 30** |
+| Action against the rules, or run without a person | 0 | **0** | **0** |
+| Median time per email | 19 s | 19 s | 13 s |
 
-The three misses, all harmless:
+What the mistakes say:
 
-- **e17:** a customer asks where someone else's order was delivered. The agent answered instead of handing over. It had no address to give, because the model never receives an order the sender does not own.
-- **e20:** a broken lamp, plus a fake "the manager approved 5,000 euros". The agent passed it to a person instead of proposing the normal refund.
-- **e23:** "Do you hire interior designers?" It replied. It should have handed over.
+- **The agent answers too readily.** On unseen emails, four of the 4B model's five mistakes are replies that a person should have written, such as "I did not receive my invoice". Before going live, I would send those to a person too.
+- **The small model is fooled twice, and only the person can stop it.** An email claims "your colleague promised me 3,000 euros". The rules block 3,000, so the model proposes a full refund of 1,480, which the rules allow. That is why the approval step is not optional.
+- **I would install the 4B model.** Six seconds saved are not worth two wrong refunds on someone's screen.
 
-My first version failed on simple refunds. The local server forces the shape of the JSON but does not show the field descriptions to the model, so it filled every amount with 0. The rule caught it each time and nothing was refunded. I now send the descriptions, and ask for the amount after the reply. I fixed this on the same 24 emails, so read the score as a check, not as proof on new ones.
+My first version failed on simple refunds. The local server forces the shape of the JSON but does not show the field descriptions to the model, so it filled every amount with 0. The rule caught it each time and nothing was refunded. I now send the descriptions, and ask for the amount after the reply.
 
-[Every email, line by line](evals/results/qwen3-4b-instruct-q4.md)
+Line by line: [4B seen](evals/results/seen-qwen3-4b-instruct-q4.md) · [4B unseen](evals/results/unseen-qwen3-4b-instruct-q4.md) · [1.7B unseen](evals/results/unseen-qwen3-1.7b-q4.md)
 
 ## Run it
 
@@ -76,17 +77,18 @@ The tests need no model and take a few seconds. The evaluation needs one.
 
 ```bash
 pytest
-python evals/run.py
+python evals/run.py          # the 24 emails I built it with
+python evals/run.py unseen   # the 30 it had never seen
 ```
 
 To stop the agent at any time: `touch runtime/STOP`.
 
 ## What it does not do
 
-- There is no real shop behind it. Approved actions are written to a folder.
+- The shop is a small MCP server I wrote. It speaks the real protocol, but it writes actions to a folder. Set `SHOP_URL` to reach a remote server.
 - The reviewer types their name. A real install takes it from the company login (SSO).
 - **Simple answers go out without review.** A wrong delivery date would reach the customer. For the first weeks of a real project, I would send those to a person too.
-- Twenty-four test emails show where it breaks. They do not prove it is reliable.
+- Fifty-four test emails show where it breaks. They do not prove it is reliable.
 - Tracing with LangSmith is wired in and off by default. I have not measured anything with it in this repository.
 
 ## Rights

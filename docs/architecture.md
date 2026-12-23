@@ -27,7 +27,11 @@ flowchart LR
 
 **No side effect before `interrupt()`.** When the graph resumes, LangGraph runs the node again from its first line. An API call placed above would run twice.
 
-**One file per executed email, opened in `x` mode.** The file system refuses the second write, so the same email cannot refund twice, even if two processes try.
+**The shop is behind MCP, and the model does not get the tools.** The usual demo hands every MCP tool to the model and lets it choose. Then the approval depends on the model asking for it. Here the model only writes a proposal. The workflow calls `refund` after the rules and the person.
+
+**One connection per call.** It is slower than keeping a session open, and much simpler to restart. With a human in the middle, a second does not matter.
+
+**A request number on every action.** The shop refuses to run the same number twice, so the same email cannot refund twice, even if the agent stops between the refund and the journal.
 
 **A hash-linked journal.** Each line contains the hash of the previous one. Changing or removing a line in the middle breaks the chain. It does not stop someone from rewriting the whole file, or cutting off its end: for that, copy the last hash to another system.
 
@@ -35,7 +39,7 @@ flowchart LR
 
 ## What is missing before production
 
-- The shop's real API behind `Outbox`, with its own idempotency key.
+- The shop's real API behind the MCP server, and a login between the agent and that server.
 - Sign-in for reviewers. Here the name is typed on the command line.
 - Postgres instead of SQLite if several workers run at once.
 - Personal data: how long emails and journal lines are kept, and who can read them.
