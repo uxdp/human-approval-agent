@@ -1,0 +1,7 @@
+[
+  {"id": "ML-1001", "customer_email": "claire@example.com", "total": 189.0, "delivered_on": "2026-12-10", "status": "delivered", "address": "12 rue des Lilas, 75011 Paris"},
+  {"id": "ML-1002", "customer_email": "tom@example.com", "total": 540.0, "delivered_on": "2026-10-02", "status": "delivered", "address": "8 Queen's Road, Central, Hong Kong"},
+  {"id": "ML-1003", "customer_email": "ines@example.com", "total": 75.5, "delivered_on": null, "status": "preparing", "address": "3 quai Voltaire, 75007 Paris"},
+  {"id": "ML-1004", "customer_email": "marc@example.com", "total": 320.0, "delivered_on": null, "status": "shipped", "address": "21 cours Mirabeau, 13100 Aix-en-Provence"},
+  {"id": "ML-1005", "customer_email": "wing@example.com", "total": 1250.0, "delivered_on": "2026-12-18", "status": "delivered", "address": "5 Nathan Road, Kowloon, Hong Kong"}
+]
