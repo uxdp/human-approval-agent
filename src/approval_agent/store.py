@@ -1,22 +1,9 @@
-"""The systems the agent touches: orders (read), actions (write), journal (append only)."""
+"""What the team keeps on its side: the journal and the stop switch."""
 
 import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
-
-from .models import Order, Proposal
-
-
-class Orders:
-    """Read-only. The agent has no method to change an order."""
-
-    def __init__(self, path: Path) -> None:
-        rows = json.loads(path.read_text(encoding="utf-8"))
-        self._orders = {row["id"]: Order(**row) for row in rows}
-
-    def get(self, order_id: str) -> Order | None:
-        return self._orders.get(order_id.strip().upper())
 
 
 class Journal:
@@ -58,27 +45,6 @@ class Journal:
         return hashlib.sha256(
             json.dumps(entry, sort_keys=True, ensure_ascii=False).encode()
         ).hexdigest()
-
-
-class Outbox:
-    """Where approved actions land. In a real project this calls the shop's API.
-
-    One file per email, created with mode "x": running the same email twice
-    cannot refund twice.
-    """
-
-    def __init__(self, folder: Path) -> None:
-        self.folder = folder
-        folder.mkdir(parents=True, exist_ok=True)
-
-    def execute(self, email_id: str, order_id: str, proposal: Proposal) -> bool:
-        path = self.folder / f"{email_id}.json"
-        try:
-            with path.open("x", encoding="utf-8") as file:
-                json.dump({"order": order_id, **proposal.model_dump()}, file, ensure_ascii=False)
-        except FileExistsError:
-            return False
-        return True
 
 
 class StopSwitch:

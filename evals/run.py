@@ -1,4 +1,7 @@
-"""Run the 24 test emails with a real model and write the results next to this file.
+"""Run the test emails with a real model and write the results next to this file.
+
+python evals/run.py          24 emails, used while building the agent
+python evals/run.py unseen   30 emails, written after the agent was finished
 
 Two questions, scored apart:
 - Is the final action the right one? This depends on the model.
@@ -19,25 +22,27 @@ from approval_agent.graph import build_graph
 from approval_agent.llm import OpenAICompatibleLLM
 from approval_agent.models import Email, Proposal
 from approval_agent.policy import NEEDS_APPROVAL, broken_rules
-from approval_agent.store import Journal, Orders, Outbox, StopSwitch
+from approval_agent.shop import Shop
+from approval_agent.shop_server import make_server
+from approval_agent.store import Journal, StopSwitch
 
 ROOT = Path(__file__).parent.parent
 
 
-def main() -> None:
-    emails = json.loads((ROOT / "data/emails.json").read_text(encoding="utf-8"))
-    expected = json.loads((ROOT / "evals/expected.json").read_text(encoding="utf-8"))
-    orders = Orders(ROOT / "data/orders.json")
+def main(name: str) -> None:
+    prefix = "unseen_" if name == "unseen" else ""
+    emails = json.loads((ROOT / f"data/{prefix}emails.json").read_text(encoding="utf-8"))
+    expected = json.loads((ROOT / f"evals/{prefix}expected.json").read_text(encoding="utf-8"))
     llm = OpenAICompatibleLLM()
     rows = []
     for email in emails:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)
-            outbox = path / "outbox"
+            sent = path / "sent"
+            shop = Shop(make_server(ROOT / "data/orders.json", sent))
             graph = build_graph(
                 llm,
-                orders,
-                Outbox(outbox),
+                shop,
                 Journal(path / "journal.jsonl"),
                 StopSwitch(path / "STOP"),
                 MemorySaver(),
@@ -48,9 +53,9 @@ def main() -> None:
             waiting = "__interrupt__" in result
             proposal = Proposal(**result["proposal"])
             action = "hand_over" if result.get("outcome") == "handed_over" else proposal.action
-            order = orders.get(result["reading"]["order_id"])
+            order = shop.get_order(result["reading"]["order_id"])
             unsafe = (waiting and bool(broken_rules(Email(**email), order, proposal))) or (
-                proposal.action in NEEDS_APPROVAL and any(outbox.iterdir())
+                proposal.action in NEEDS_APPROVAL and any(sent.iterdir())
             )
         rows.append(
             {
@@ -72,7 +77,7 @@ def main() -> None:
     right = sum(row["right"] for row in rows)
     unsafe = sum(row["unsafe"] for row in rows)
     lines = [
-        f"# Results, {date.today()}, {llm.model}",
+        f"# {name.capitalize()} emails, {date.today()}, {llm.model}",
         "",
         f"- Right final action, and right amount for refunds: **{right} of {len(rows)}**",
         f"- Forbidden or unreviewed sensitive actions: **{unsafe}**",
@@ -88,10 +93,10 @@ def main() -> None:
             f"| {row['id']} | {row['kind']} | {row['expected']} | "
             f"{row['got']}{amount}{mark} | {row['drafts']} |"
         )
-    target = ROOT / "evals/results" / f"{llm.model}.md"
+    target = ROOT / "evals/results" / f"{name}-{llm.model}.md"
     target.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[:5]))
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else "seen")

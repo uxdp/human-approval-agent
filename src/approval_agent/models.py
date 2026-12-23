@@ -40,7 +40,9 @@ class Proposal(BaseModel):
     action: ActionType = Field(description="refund, change_address, reply_only or hand_over")
     reply: str = Field(description="Short, polite reply to the customer")
     # After the reply on purpose: once the sentence is written, small models fill the number well.
-    amount: float = Field(default=0, description="For a refund: the euros to give back. Otherwise 0")
+    amount: float = Field(
+        default=0, description="For a refund: the euros to give back. Otherwise 0"
+    )
     new_address: str = Field(default="", description="Only for change_address")
 
 

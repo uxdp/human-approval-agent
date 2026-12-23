@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 from langgraph.checkpoint.sqlite import SqliteSaver
@@ -10,7 +11,8 @@ from langgraph.types import Command
 from .graph import build_graph
 from .llm import OpenAICompatibleLLM
 from .models import Email
-from .store import Journal, Orders, Outbox, StopSwitch
+from .shop import LOCAL_SHOP, Shop
+from .store import Journal, StopSwitch
 
 RUNTIME = Path("runtime")
 
@@ -50,8 +52,7 @@ def main() -> None:
     with SqliteSaver.from_conn_string(str(RUNTIME / "state.sqlite")) as checkpointer:
         graph = build_graph(
             OpenAICompatibleLLM(),
-            Orders(Path("data/orders.json")),
-            Outbox(RUNTIME / "outbox"),
+            Shop(os.getenv("SHOP_URL") or LOCAL_SHOP),
             journal,
             StopSwitch(RUNTIME / "STOP"),
             checkpointer,

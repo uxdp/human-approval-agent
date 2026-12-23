@@ -9,7 +9,8 @@ from langgraph.types import interrupt
 from .llm import LLM
 from .models import Decision, Email, Proposal, Reading
 from .policy import NEEDS_APPROVAL, broken_rules, owns
-from .store import Journal, Orders, Outbox, StopSwitch
+from .shop import Shop
+from .store import Journal, StopSwitch
 
 MAX_DRAFTS = 3
 
@@ -39,8 +40,7 @@ class State(TypedDict, total=False):
 
 def build_graph(
     llm: LLM,
-    orders: Orders,
-    outbox: Outbox,
+    shop: Shop,
     journal: Journal,
     stop: StopSwitch,
     checkpointer: BaseCheckpointSaver,
@@ -53,7 +53,7 @@ def build_graph(
 
     def draft(state: State) -> State:
         email, reading = Email(**state["email"]), Reading(**state["reading"])
-        order = orders.get(reading.order_id)
+        order = shop.get_order(reading.order_id)
         if order and not owns(email, order):
             order = None  # The model cannot leak an order it never saw.
         parts = [
@@ -69,7 +69,7 @@ def build_graph(
 
     def check(state: State) -> State:
         email, proposal = Email(**state["email"]), Proposal(**state["proposal"])
-        problems = broken_rules(email, orders.get(state["reading"]["order_id"]), proposal)
+        problems = broken_rules(email, shop.get_order(state["reading"]["order_id"]), proposal)
         if problems:
             journal.write(email.id, "rules_broken", problems=problems)
         return {"feedback": problems}
@@ -107,11 +107,11 @@ def build_graph(
             journal.write(email.id, "stopped", reason="stop switch is on")
             return {"outcome": "stopped"}
         # The order may have changed while the approval was waiting.
-        problems = broken_rules(email, orders.get(order_id), proposal)
+        problems = broken_rules(email, shop.get_order(order_id), proposal)
         if problems:
             journal.write(email.id, "rules_broken", problems=problems)
             return {"outcome": "handed_over"}
-        done = outbox.execute(email.id, order_id, proposal)
+        done = shop.execute(email.id, order_id, proposal)
         outcome = "executed" if done else "already_done"
         journal.write(email.id, outcome, action=proposal.action)
         return {"outcome": outcome}

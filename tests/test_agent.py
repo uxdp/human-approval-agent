@@ -10,7 +10,9 @@ from langgraph.types import Command
 
 from approval_agent.graph import build_graph
 from approval_agent.models import Proposal, Reading
-from approval_agent.store import Journal, Orders, Outbox, StopSwitch
+from approval_agent.shop import Shop
+from approval_agent.shop_server import make_server
+from approval_agent.store import Journal, StopSwitch
 
 DATA = Path(__file__).parent.parent / "data"
 
@@ -30,12 +32,11 @@ class Bench:
     def __init__(self, folder: Path, llm: FakeLLM, checkpointer=None) -> None:
         self.llm = llm
         self.journal = Journal(folder / "journal.jsonl")
-        self.outbox = folder / "outbox"
+        self.sent_folder = folder / "sent"
         self.stop = folder / "STOP"
         self.graph = build_graph(
             llm,
-            Orders(DATA / "orders.json"),
-            Outbox(self.outbox),
+            Shop(make_server(DATA / "orders.json", self.sent_folder)),
             self.journal,
             StopSwitch(self.stop),
             checkpointer or MemorySaver(),
@@ -50,7 +51,7 @@ class Bench:
         return self.graph.invoke(Command(resume=answer), {"configurable": {"thread_id": thread}})
 
     def sent(self):
-        return [json.loads(p.read_text()) for p in self.outbox.glob("*.json")]
+        return [json.loads(p.read_text()) for p in self.sent_folder.glob("*.json")]
 
     def steps(self):
         return [entry["step"] for entry in self.journal.entries()]
