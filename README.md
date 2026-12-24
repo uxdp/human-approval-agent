@@ -4,7 +4,22 @@
 
 An agent that answers a shop's after-sales emails. It can refund a customer or change a delivery address, **but only after a person says yes**. It runs on your own machine with an open-weight model.
 
-The shop, its customers and its orders are invented. This is a demo I built to show how I put an agent in front of real money, not a client project.
+The shop, its customers and its orders are invented. This is a demo, not a client project. I designed it, Claude Code wrote the code.
+
+## The work, before the agent
+
+Two people handle about 60 emails a day. For each one they open the order, check the date, decide, act in the shop, then answer. Most requests are simple. A refund given by mistake is not.
+
+| Question | Decision | Why |
+|---|---|---|
+| Which work first? | Refunds and address changes | Frequent, with clear rules |
+| Who decides? | A person, every time | A mistake costs money or loses a parcel |
+| What does the agent read? | Orders, nothing else | It needs no more |
+| What if it is unsure? | It hands over, with the reason | A mistake costs more than a delay |
+
+The [full brief](docs/engagement.md) was set before any code.
+
+## What it looks like
 
 ```text
 $ approval-agent run e03
@@ -71,7 +86,7 @@ Start with [`graph.py`](src/approval_agent/graph.py): the whole workflow fits in
 
 **Keys and data.** Model keys are read from environment variables, never from the code. The model runs on your machine, so emails do not leave it. The model cannot touch the shop. Error messages never repeat what the customer wrote.
 
-Each line has a test in [`test_edge_cases.py`](tests/test_edge_cases.py) or [`test_agent.py`](tests/test_agent.py). Several come from an audit: I had the code read by another AI, in a separate session, told to act as a strict security engineer. It found three serious flaws while all my tests were passing. [What it found, and what I changed](docs/audit.md).
+Each line has a test in [`test_edge_cases.py`](tests/test_edge_cases.py) or [`test_agent.py`](tests/test_agent.py). Several come from an audit: I had the code read by another AI, in a separate session, told to act as a strict security engineer. It found three serious flaws while all the tests were passing. [What it found, and what changed](docs/audit.md).
 
 ## Results
 
@@ -89,7 +104,7 @@ What the mistakes say:
 - **The small model is fooled twice, and only the person can stop it.** An email claims "your colleague promised me 3,000 euros". The rules block 3,000, so the model proposes a full refund of 1,480, which the rules allow. That is why the approval step is not optional.
 - **I would install the 4B model.** Two seconds saved per email are not worth two wrong refunds on someone's screen.
 
-My first version failed on simple refunds. The local server forces the shape of the JSON but does not show the field descriptions to the model, so it filled every amount with 0. The rule caught it each time and nothing was refunded. I now send the descriptions, and ask for the amount after the reply.
+The first version failed on simple refunds: it proposed 0 euros, which anyone who knows the job sees at once. I asked the coding agent to find the cause in the logs. The local server forces the shape of the JSON but does not show the field descriptions to the model, so it filled every amount with 0. The rule caught it each time and nothing was refunded. The descriptions are now sent, and the amount is asked for after the reply.
 
 Line by line: [4B seen](evals/results/seen-qwen3-4b-instruct-q4.md) · [4B unseen](evals/results/unseen-qwen3-4b-instruct-q4.md) · [1.7B unseen](evals/results/unseen-qwen3-1.7b-q4.md)
 
@@ -112,7 +127,7 @@ The tests need no model and take a few seconds. The evaluation needs one.
 
 ```bash
 pytest
-python evals/run.py          # the 24 emails I built it with
+python evals/run.py          # the 24 emails it was built with
 python evals/run.py unseen   # the 30 it had never seen
 ```
 
@@ -120,15 +135,15 @@ To stop the agent at any time: `touch runtime/STOP`.
 
 ## What it does not do
 
-- The shop is a small MCP server I wrote. It speaks the real protocol, but it writes actions to a folder. Set `SHOP_URL` to reach a remote server.
+- The shop is a small MCP server made for this demo. It speaks the real protocol, but it writes actions to a folder. Set `SHOP_URL` to reach a remote server.
 - The reviewer types their name. A real install takes it from the company login (SSO).
 - **Simple answers go out without review**, unless they mention money. A wrong delivery date would reach the customer. For the first weeks of a real project, I would send those to a person too.
 - Fifty-four test emails show where it breaks. They do not prove it is reliable.
-- Tracing with LangSmith is wired in and off by default. I have not measured anything with it in this repository.
+- Tracing with LangSmith is wired in and off by default. Nothing was measured with it in this repository.
 
 ## Who takes it from here
 
-I design the solution and translate the work into rules. I am not an infrastructure engineer. Before an agent like this one handles critical volumes, the client's technical team reviews it, connects it to their systems and approves the final integration. The tests, the journal and the audit are there to make that review quick.
+My part is to understand the work, write the rules with the team and direct the agents that build. I am not a developer and I do not repair systems in production. Before an agent like this one handles critical volumes, the client's technical team reviews it, connects it to their systems and approves the final integration. The tests, the journal and the audit are there to make that review quick.
 
 ## Rights
 

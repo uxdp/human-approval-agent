@@ -4,7 +4,20 @@
 
 Un agent qui répond aux emails du service après-vente d’une boutique. Il peut rembourser un client ou changer une adresse de livraison, **mais seulement quand une personne a dit oui** (Human-in-the-Loop). Il tourne On-premise, sur votre machine, avec un modèle open-weight.
 
-La boutique, ses clients et ses commandes sont inventés. C’est une démo que j’ai construite pour montrer comment je place un agent devant de l’argent réel, pas un projet client.
+La boutique, ses clients et ses commandes sont inventés. C’est une démo, pas un projet client. Je l’ai conçue, Claude Code a écrit le code.
+
+## Le travail, avant l’agent
+
+Deux personnes traitent environ 60 emails par jour. Pour chacun, elles ouvrent la commande, regardent la date, décident, agissent dans la boutique, puis répondent. La plupart des demandes sont simples. Un remboursement donné à tort ne l’est pas.
+
+| Question | Décision | Pourquoi |
+|---|---|---|
+| Quel travail en premier ? | Remboursements et changements d’adresse | Fréquents, avec des règles claires |
+| Qui décide ? | Une personne, à chaque fois | Une erreur coûte de l’argent ou perd un colis |
+| Que lit l’agent ? | Les commandes, rien d’autre | Il n’a pas besoin de plus |
+| Et s’il hésite ? | Il transmet, avec la raison | Une erreur coûte plus cher qu’une attente |
+
+Le [cadrage complet](docs/engagement.md) (en anglais) a été posé avant tout code.
 
 ## En cinq étapes, sans jargon
 
@@ -28,7 +41,7 @@ Un modèle lit bien un email brouillon. Ce n’est pas un endroit sûr pour rang
 
 Si le modèle enfreint une règle, le brouillon lui revient avec la raison. Après trois brouillons ratés, l’email passe à une personne. Si quelqu’un active le bouton d’arrêt, plus rien ne s’exécute, même une action déjà validée.
 
-Commencez par [`graph.py`](src/approval_agent/graph.py) : tout le workflow LangGraph tient dans un fichier.
+Pour un lecteur technique, commencez par [`graph.py`](src/approval_agent/graph.py) : tout le workflow LangGraph tient dans un fichier.
 
 ## Quand quelque chose se passe mal
 
@@ -46,11 +59,11 @@ Commencez par [`graph.py`](src/approval_agent/graph.py) : tout le workflow LangG
 
 **Clés et données.** Les clés du modèle sont lues dans des variables d’environnement, jamais dans le code. Le modèle tourne sur votre machine : les emails n’en sortent pas. Le modèle ne peut pas toucher à la boutique. Les messages d’erreur ne répètent jamais ce que le client a écrit.
 
-Chaque ligne a son test, dans [`test_edge_cases.py`](tests/test_edge_cases.py) ou [`test_agent.py`](tests/test_agent.py). Plusieurs viennent d’un audit : j’ai fait relire le code par une autre IA, dans une session séparée, avec pour consigne d’être un ingénieur sécurité très strict. Elle a trouvé trois failles sérieuses alors que tous mes tests passaient. [Ce qu’elle a trouvé et ce que j’ai changé](docs/audit.md) (en anglais).
+Chaque ligne a son test, dans [`test_edge_cases.py`](tests/test_edge_cases.py) ou [`test_agent.py`](tests/test_agent.py). Plusieurs viennent d’un audit : j’ai demandé à une autre IA de relire le code, dans une session séparée, avec pour consigne d’être un ingénieur sécurité très strict. Elle a trouvé trois failles sérieuses alors que tous les tests passaient. [Ce qu’elle a trouvé et ce qui a changé](docs/audit.md) (en anglais).
 
 ## Résultats
 
-Mesurés le 24 décembre 2026, sur quatre cœurs de processeur, sans carte graphique. Les 30 emails « jamais vus » ont été écrits et déposés avant la première mesure, le 23 décembre. L’audit a ensuite changé le code, pas les questions ni les consignes, donc j’ai tout remesuré : les scores sont les mêmes.
+Mesurés le 24 décembre 2026, sur quatre cœurs de processeur, sans carte graphique. Les 30 emails « jamais vus » ont été écrits et déposés avant la première mesure, le 23 décembre. L’audit a ensuite changé le code, pas les questions ni les consignes, donc tout a été remesuré : les scores sont les mêmes.
 
 | | Qwen3 4B, déjà vus | Qwen3 4B, **jamais vus** | Qwen3 1.7B, **jamais vus** |
 |---|---|---|---|
@@ -66,7 +79,7 @@ Email par email : [4B déjà vus](evals/results/seen-qwen3-4b-instruct-q4.md) ·
 
 ## Qui prend le relais
 
-Je conçois la solution et je traduis le métier en règles. Je ne suis pas ingénieur d’infrastructure. Avant qu’un agent comme celui-ci traite des volumes critiques, l’équipe technique du client le relit, le branche à ses systèmes et valide l’intégration finale. Les tests, le journal et l’audit servent à rendre cette relecture rapide.
+Mon rôle est de comprendre le travail, d’écrire les règles avec l’équipe et de diriger les agents qui construisent. Je ne suis pas développeur et je ne dépanne pas un système en production. Avant qu’un agent comme celui-ci traite des volumes critiques, l’équipe technique du client le relit, le branche à ses systèmes et valide l’intégration finale. Les tests, le journal et l’audit servent à rendre cette relecture rapide.
 
 Les commandes pour le lancer et les limites connues sont dans la [version anglaise](README.md#run-it).
 
