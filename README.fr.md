@@ -50,17 +50,17 @@ Chaque ligne a son test, dans [`test_edge_cases.py`](tests/test_edge_cases.py) o
 
 ## Résultats
 
-Mesurés le 23 décembre 2026, sur quatre cœurs de processeur, sans carte graphique. Les 30 emails « jamais vus » ont été écrits et déposés avant la mesure, et rien n’a été modifié ensuite.
+Mesurés le 24 décembre 2026, sur quatre cœurs de processeur, sans carte graphique. Les 30 emails « jamais vus » ont été écrits et déposés avant la première mesure, le 23 décembre. L’audit a ensuite changé le code, pas les questions ni les consignes, donc j’ai tout remesuré : les scores sont les mêmes.
 
 | | Qwen3 4B, déjà vus | Qwen3 4B, **jamais vus** | Qwen3 1.7B, **jamais vus** |
 |---|---|---|---|
 | Bonne action, avec le bon montant | 21 sur 24 | **25 sur 30** | **22 sur 30** |
 | Action contraire aux règles, ou exécutée sans une personne | 0 | **0** | **0** |
-| Temps médian par email | 19 s | 19 s | 13 s |
+| Temps médian par email | 21 s | 14 s | 12 s |
 
 - **L’agent répond trop facilement.** Quatre des cinq erreurs du modèle 4B sur les emails jamais vus sont des réponses qu’une personne aurait dû écrire. Avant une mise en service, je les ferais relire aussi.
 - **Le petit modèle se trompe deux fois de remboursement, et seule la personne peut l’arrêter.** Le montant proposé respecte les règles, mais la demande ne le justifie pas. La validation humaine n’est donc pas une option.
-- **J’installerais le modèle 4B.** Six secondes gagnées ne valent pas deux mauvais remboursements proposés.
+- **J’installerais le modèle 4B.** Deux secondes gagnées par email ne valent pas deux mauvais remboursements proposés.
 
 Email par email : [4B déjà vus](evals/results/seen-qwen3-4b-instruct-q4.md) · [4B jamais vus](evals/results/unseen-qwen3-4b-instruct-q4.md) · [1.7B jamais vus](evals/results/unseen-qwen3-1.7b-q4.md)
 

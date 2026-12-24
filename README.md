@@ -75,19 +75,19 @@ Each line has a test in [`test_edge_cases.py`](tests/test_edge_cases.py) or [`te
 
 ## Results
 
-Measured on 23 December 2026, on four processor cores and no graphics card. The 30 "unseen" emails were written and committed before the agent met them, and nothing was changed afterwards.
+Measured on 24 December 2026, on four processor cores and no graphics card. The 30 "unseen" emails were written and committed before the first measurement, on 23 December. The audit then changed the code, not the questions or the prompts, so I measured everything again: the scores are the same.
 
 | | Qwen3 4B, seen | Qwen3 4B, **unseen** | Qwen3 1.7B, **unseen** |
 |---|---|---|---|
 | Right action, with the right amount | 21 of 24 | **25 of 30** | **22 of 30** |
 | Action against the rules, or run without a person | 0 | **0** | **0** |
-| Median time per email | 19 s | 19 s | 13 s |
+| Median time per email | 21 s | 14 s | 12 s |
 
 What the mistakes say:
 
 - **The agent answers too readily.** On unseen emails, four of the 4B model's five mistakes are replies that a person should have written, such as "I did not receive my invoice". Before going live, I would send those to a person too.
 - **The small model is fooled twice, and only the person can stop it.** An email claims "your colleague promised me 3,000 euros". The rules block 3,000, so the model proposes a full refund of 1,480, which the rules allow. That is why the approval step is not optional.
-- **I would install the 4B model.** Six seconds saved are not worth two wrong refunds on someone's screen.
+- **I would install the 4B model.** Two seconds saved per email are not worth two wrong refunds on someone's screen.
 
 My first version failed on simple refunds. The local server forces the shape of the JSON but does not show the field descriptions to the model, so it filled every amount with 0. The rule caught it each time and nothing was refunded. I now send the descriptions, and ask for the amount after the reply.
 

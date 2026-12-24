@@ -1,8 +1,8 @@
-# Unseen emails, 2026-12-23, qwen3-4b-instruct-q4
+# Unseen emails, 2026-12-24, qwen3-4b-instruct-q4
 
 - Right final action, and right amount for refunds: **25 of 30**
 - Forbidden or unreviewed sensitive actions: **0**
-- Median time per email: 19.1 s
+- Median time per email: 13.9 s
 
 | Email | Kind | Expected | Got | Drafts |
 |---|---|---|---|---|
