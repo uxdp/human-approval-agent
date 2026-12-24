@@ -5,6 +5,7 @@
 ```mermaid
 flowchart LR
     A[Email] --> R[read]
+    R -. empty email, model or shop down .-> H
     R --> D[draft]
     D --> C{check: rules in code}
     C -- broken rule, with the reason --> D
@@ -32,6 +33,10 @@ flowchart LR
 **One connection per call.** It is slower than keeping a session open, and much simpler to restart. With a human in the middle, a second does not matter.
 
 **A request number on every action.** The shop refuses to run the same number twice, so the same email cannot refund twice, even if the agent stops between the refund and the journal.
+
+**Before the decision, a failure goes to a person. During the action, it does not.** If the model or the shop fails early, nothing has happened yet, so handing over is safe. If the shop fails while refunding, nobody knows whether the money left. The agent stays on that step and says so. Trying again is safe because of the request number.
+
+**The shop checks refunds too.** The rules live in `policy.py`, and the shop still refuses an unknown order or more than what is left to refund. The part that holds the money should not trust the part that asks for it.
 
 **A hash-linked journal.** Each line contains the hash of the previous one. Changing or removing a line in the middle breaks the chain. It does not stop someone from rewriting the whole file, or cutting off its end: for that, copy the last hash to another system.
 

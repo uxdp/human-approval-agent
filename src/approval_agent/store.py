@@ -6,6 +6,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 
+class JournalDamaged(Exception):
+    """A line cannot be read. The agent stops rather than act without a trace."""
+
+
 class Journal:
     """One JSON line per step. Each line holds the hash of the previous one,
     so an edited or deleted line in the middle is visible."""
@@ -16,7 +20,11 @@ class Journal:
         path.touch(exist_ok=True)
 
     def entries(self) -> list[dict]:
-        return [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines()]
+        lines = self.path.read_text(encoding="utf-8").splitlines()
+        try:
+            return [json.loads(line) for line in lines]
+        except json.JSONDecodeError as error:
+            raise JournalDamaged(f"{self.path} has a line that cannot be read") from error
 
     def write(self, email_id: str, step: str, **details) -> None:
         entries = self.entries()
@@ -33,7 +41,11 @@ class Journal:
 
     def is_intact(self) -> bool:
         previous = ""
-        for entry in self.entries():
+        try:
+            entries = self.entries()
+        except JournalDamaged:
+            return False
+        for entry in entries:
             stored = entry.pop("hash")
             if entry["previous"] != previous or self._hash(entry) != stored:
                 return False

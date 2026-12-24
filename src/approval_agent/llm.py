@@ -4,10 +4,14 @@ import os
 from typing import Protocol, TypeVar
 
 from langsmith import traceable
-from openai import OpenAI
-from pydantic import BaseModel
+from openai import OpenAI, OpenAIError
+from pydantic import BaseModel, ValidationError
 
 T = TypeVar("T", bound=BaseModel)
+
+
+class ModelError(Exception):
+    """The model did not answer, or its answer cannot be read. The email goes to a person."""
 
 
 def describe(schema: type[BaseModel]) -> str:
@@ -36,6 +40,15 @@ class OpenAICompatibleLLM:
 
     @traceable(name="llm.ask", run_type="llm")
     def ask(self, system: str, user: str, schema: type[T]) -> T:
+        try:
+            return schema.model_validate_json(self._complete(system, user, schema))
+        except OpenAIError as error:
+            raise ModelError(f"The model did not answer: {type(error).__name__}") from error
+        except (ValidationError, IndexError) as error:
+            # The answer itself stays out of the message: it may quote the customer.
+            raise ModelError("The model's answer is empty or not in the right shape") from error
+
+    def _complete(self, system: str, user: str, schema: type[BaseModel]) -> str:
         response = self.client.chat.completions.create(
             model=self.model,
             temperature=0,
@@ -49,4 +62,4 @@ class OpenAICompatibleLLM:
                 "json_schema": {"name": schema.__name__, "schema": schema.model_json_schema()},
             },
         )
-        return schema.model_validate_json(response.choices[0].message.content or "")
+        return response.choices[0].message.content or ""

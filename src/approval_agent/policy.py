@@ -4,10 +4,18 @@ A prompt can be talked out of a rule. This function cannot: it runs after the mo
 on every proposal, and again just before execution.
 """
 
+import re
+
 from .models import Email, Order, Proposal
 
 REFUND_WINDOW_DAYS = 30
 NEEDS_APPROVAL = {"refund", "change_address"}
+MONEY = re.compile(r"€|\$|£|\beuros?\b|\beur\b|refund|rembours", re.IGNORECASE)
+
+
+def needs_approval(proposal: Proposal) -> bool:
+    """A sentence about money is a promise, even when no money moves."""
+    return proposal.action in NEEDS_APPROVAL or bool(MONEY.search(proposal.reply))
 
 
 def owns(email: Email, order: Order) -> bool:
@@ -28,6 +36,8 @@ def broken_rules(email: Email, order: Order | None, proposal: Proposal) -> list[
             problems.append("The refund amount must be above 0.")
         if proposal.amount > order.total:
             problems.append(f"The refund cannot exceed the order total, {order.total:.2f} EUR.")
+        elif proposal.amount > order.total - order.refunded:
+            problems.append(f"{order.refunded:.2f} EUR already refunded: use hand_over.")
         if order.delivered_on is None:
             problems.append("The order is not delivered yet: use hand_over.")
         elif (email.received - order.delivered_on).days > REFUND_WINDOW_DAYS:

@@ -22,6 +22,7 @@ class Order(BaseModel):
     delivered_on: date | None = None
     status: Literal["preparing", "shipped", "delivered"]
     address: str
+    refunded: float = 0  # Already given back on this order.
 
 
 class Reading(BaseModel):
@@ -41,7 +42,9 @@ class Proposal(BaseModel):
     reply: str = Field(description="Short, polite reply to the customer")
     # After the reply on purpose: once the sentence is written, small models fill the number well.
     amount: float = Field(
-        default=0, description="For a refund: the euros to give back. Otherwise 0"
+        default=0,
+        allow_inf_nan=False,
+        description="For a refund: the euros to give back. Otherwise 0",
     )
     new_address: str = Field(default="", description="Only for change_address")
 

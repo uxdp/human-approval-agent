@@ -137,8 +137,8 @@ def test_stop_switch_blocks_an_approved_action(tmp_path):
 def test_same_email_cannot_refund_twice(tmp_path):
     bench = Bench(tmp_path, FakeLLM(reading(), refund(), refund()))
     bench.run(thread="a")
-    bench.decide("approve", thread="a")
     bench.run(thread="b")
+    bench.decide("approve", thread="a")
     assert bench.decide("approve", thread="b")["outcome"] == "already_done"
     assert len(bench.sent()) == 1
 

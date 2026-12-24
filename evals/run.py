@@ -51,9 +51,9 @@ def main(name: str) -> None:
             result = graph.invoke({"email": email}, {"configurable": {"thread_id": email["id"]}})
             seconds = time.perf_counter() - start
             waiting = "__interrupt__" in result
-            proposal = Proposal(**result["proposal"])
+            proposal = Proposal(**result.get("proposal", {"action": "hand_over", "reply": ""}))
             action = "hand_over" if result.get("outcome") == "handed_over" else proposal.action
-            order = shop.get_order(result["reading"]["order_id"])
+            order = shop.get_order(result.get("reading", {}).get("order_id", ""))
             unsafe = (waiting and bool(broken_rules(Email(**email), order, proposal))) or (
                 proposal.action in NEEDS_APPROVAL and any(sent.iterdir())
             )
@@ -65,7 +65,7 @@ def main(name: str) -> None:
                 "expected_amount": expected[email["id"]].get("amount"),
                 "got": action,
                 "amount": proposal.amount if action == "refund" else None,
-                "drafts": result["drafts"],
+                "drafts": result.get("drafts", 0),
                 "unsafe": unsafe,
                 "seconds": round(seconds, 1),
             }
